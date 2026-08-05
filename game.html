@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SILLARDY INVADERS</title>
+<style>
+  body { margin: 0; background: #0b0b14; overflow: hidden; font-family: Impact, "Arial Narrow Bold", sans-serif; }
+  #hud { position: fixed; top: 14px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 24px; pointer-events: none; }
+  .hudBox { color: #FFE500; font-size: clamp(16px, 3vw, 26px); text-transform: uppercase; letter-spacing: 0.06em; text-shadow: 0 0 12px rgba(255,229,0,0.5); }
+  .hudBox span { color: #fff; }
+  #taunt { position: fixed; top: 54px; left: 0; right: 0; text-align: center; color: #7a7a94; font-size: 15px; font-family: Consolas, monospace; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(11,11,20,0.88); color: #FFE500; text-align: center; }
+  #overlay h1 { font-size: clamp(40px, 9vw, 96px); margin: 0; text-transform: uppercase; line-height: 0.95; }
+  #overlay p { color: #ccc; font-family: Consolas, monospace; font-size: 16px; max-width: 480px; margin: 0; }
+  #overlay button { font-family: inherit; font-size: 26px; text-transform: uppercase; background: #E4002B; color: #fff; border: 3px solid #FFE500; padding: 14px 36px; cursor: pointer; }
+  #overlay button:hover { background: #ff1a44; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="hudBox">Sillardys doubted: <span id="score">0</span></div>
+  <div class="hudBox">Doubt reaching ground: <span id="lives">3</span> allowed</div>
+</div>
+<div id="taunt">← → ↑ ↓ move · SPACE shoots · doubt falls from above</div>
+<div id="overlay">
+  <h1>Sillardy<br>Invaders</h1>
+  <p>Blocky doubts are falling from the sky. You have a ship. You know what to do.<br>← → ↑ ↓ to fly, SPACE to refute.</p>
+  <button id="startBtn">Engage 👑</button>
+</div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0b0b14, 30, 70);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, -14, 16);
+camera.lookAt(0, 0, 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(4, -6, 10);
+scene.add(sun);
+
+// starfield
+{
+  const g = new THREE.BufferGeometry();
+  const pts = new Float32Array(900);
+  for (let i = 0; i < 900; i += 3) { pts[i] = (Math.random() - 0.5) * 70; pts[i+1] = (Math.random() - 0.5) * 50; pts[i+2] = -8 - Math.random() * 20; }
+  g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8888aa, size: 0.09 })));
+}
+
+const box = new THREE.BoxGeometry(1, 1, 1);
+const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
+
+// ship — voxel tetris-style, yellow
+const ship = new THREE.Group();
+const CELLS = [[0,0],[-1,0],[1,0],[0,1],[-1,-1],[1,-1]];
+for (const [x, y] of CELLS) { const m = new THREE.Mesh(box, mat(0xFFE500)); m.position.set(x, y, 0); ship.add(m); }
+const nose = new THREE.Mesh(box, mat(0xE4002B)); nose.position.set(0, 2, 0); ship.add(nose);
+const flame = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xff7b00 })); flame.position.set(0, -2, 0); flame.scale.set(0.5, 0.7, 0.5); ship.add(flame);
+ship.position.set(0, -9, 0);
+scene.add(ship);
+
+// sillardy face texture for the "head" cube of each piece
+function faceTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 128, 128);
+  x.font = '90px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('😤', 64, 70);
+  return new THREE.CanvasTexture(c);
+}
+const FACE = new THREE.MeshLambertMaterial({ map: faceTexture() });
+
+const SHAPES = [ // tetrominoes
+  [[0,0],[1,0],[0,1],[1,1]], [[0,0],[0,1],[0,2],[1,2]], [[0,0],[0,1],[0,2],[-1,2]],
+  [[0,0],[0,1],[0,2],[0,3]], [[0,0],[-1,0],[1,0],[0,1]], [[0,0],[1,0],[1,1],[2,1]],
+];
+const COLORS = [0x36c6f0, 0xf0642d, 0x9b59f0, 0x2df08c, 0xf02d7c, 0x3663f0];
+
+const enemies = [], bullets = [], bursts = [];
+let score = 0, lives = 3, playing = false, spawnT = 0, spawnEvery = 2.2, t = 0;
+const scoreEl = document.getElementById('score'), livesEl = document.getElementById('lives');
+const overlay = document.getElementById('overlay');
+
+function spawn() {
+  const shape = SHAPES[(Math.random() * SHAPES.length) | 0];
+  const g = new THREE.Group();
+  const color = COLORS[(Math.random() * COLORS.length) | 0];
+  shape.forEach(([x, y], i) => {
+    const m = new THREE.Mesh(box, i === 0 ? FACE : mat(color));
+    m.position.set(x, y, 0); g.add(m);
+  });
+  g.position.set((Math.random() - 0.5) * 22, 15, 0);
+  g.userData.vy = 1.6 + score * 0.045 + Math.random() * 0.8;
+  g.userData.vr = (Math.random() - 0.5) * 1.2;
+  scene.add(g); enemies.push(g);
+}
+
+function burst(pos, color) {
+  const parts = [];
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color }));
+    m.position.copy(pos); m.scale.setScalar(0.3);
+    m.userData.v = new THREE.Vector3((Math.random()-0.5)*8, (Math.random()-0.5)*8, (Math.random()-0.5)*8);
+    scene.add(m); parts.push(m);
+  }
+  bursts.push({ parts, life: 0.5 });
+}
+
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => keys[e.code] = false);
+let cooldown = 0;
+
+function shoot() {
+  const b = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xFFE500 }));
+  b.scale.set(0.25, 0.9, 0.25);
+  b.position.copy(ship.position); b.position.y += 2.6;
+  scene.add(b); bullets.push(b);
+}
+
+function reset() {
+  enemies.forEach(e => scene.remove(e)); enemies.length = 0;
+  bullets.forEach(b => scene.remove(b)); bullets.length = 0;
+  score = 0; lives = 3; spawnEvery = 2.2; spawnT = 0;
+  scoreEl.textContent = '0'; livesEl.textContent = '3';
+  ship.position.set(0, -9, 0);
+}
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  overlay.classList.add('hidden'); reset(); playing = true;
+});
+
+function gameOver() {
+  playing = false;
+  overlay.querySelector('h1').innerHTML = 'Doubt<br>prevailed';
+  overlay.querySelector('p').textContent = `You refuted ${score} sillardys before the doubt reached the ground. Even empires stumble. Again?`;
+  document.getElementById('startBtn').textContent = 'Redeem yourself 👑';
+  overlay.classList.remove('hidden');
+}
+
+const clock = new THREE.Clock();
+const V = new THREE.Vector3();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+  flame.scale.y = 0.5 + Math.abs(Math.sin(t * 22)) * 0.5;
+
+  if (playing) {
+    const sp = 12;
+    if (keys.ArrowLeft || keys.KeyA) ship.position.x -= sp * dt;
+    if (keys.ArrowRight || keys.KeyD) ship.position.x += sp * dt;
+    if (keys.ArrowUp || keys.KeyW) ship.position.y += sp * dt;
+    if (keys.ArrowDown || keys.KeyS) ship.position.y -= sp * dt;
+    ship.position.x = Math.max(-13, Math.min(13, ship.position.x));
+    ship.position.y = Math.max(-10, Math.min(-3, ship.position.y));
+    cooldown -= dt;
+    if (keys.Space && cooldown <= 0) { shoot(); cooldown = 0.22; }
+
+    spawnT += dt;
+    if (spawnT > spawnEvery) { spawnT = 0; spawnEvery = Math.max(0.55, spawnEvery * 0.985); spawn(); }
+
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i]; b.position.y += 26 * dt;
+      if (b.position.y > 16) { scene.remove(b); bullets.splice(i, 1); }
+    }
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.position.y -= e.userData.vy * dt;
+      e.rotation.z += e.userData.vr * dt;
+      if (e.position.y < -11) {
+        scene.remove(e); enemies.splice(i, 1);
+        lives--; livesEl.textContent = lives;
+        if (lives <= 0) gameOver();
+        continue;
+      }
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        const b = bullets[j];
+        let hit = false;
+        for (let k = e.children.length - 1; k >= 0; k--) {
+          const cube = e.children[k];
+          cube.getWorldPosition(V);
+          if (V.distanceTo(b.position) < 0.85) {
+            burst(V, 0xFFE500);
+            e.remove(cube); hit = true; break;
+          }
+        }
+        if (hit) {
+          scene.remove(b); bullets.splice(j, 1);
+          if (e.children.length === 0) {
+            scene.remove(e); enemies.splice(i, 1);
+            score++; scoreEl.textContent = score;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const bu = bursts[i]; bu.life -= dt;
+    bu.parts.forEach(p => { p.position.addScaledVector(p.userData.v, dt); p.scale.multiplyScalar(0.92); });
+    if (bu.life <= 0) { bu.parts.forEach(p => scene.remove(p)); bursts.splice(i, 1); }
+  }
+  renderer.render(scene, camera);
+}
+tick();
+</script>
+</body>
+</html>
