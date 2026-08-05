@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sillardy.exe has stopped doubting</title></head><body>
+<style>
+  :root {
+    --ground: #FFE500;
+    --ink: #151300;
+    --alarm: #E4002B;
+    --panel: #FFFFFF;
+    --link: #1D4ED8;
+    --shadow: 6px 6px 0 var(--ink);
+  }
+  /* Deliberately single-theme: this is a poster, and posters don't have a dark mode. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  .display { font-family: Impact, "Arial Narrow Bold", sans-serif; letter-spacing: 0.01em; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+  /* ticker */
+  .ticker {
+    background: var(--ink); color: var(--ground);
+    white-space: nowrap; overflow: hidden;
+    font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: 0.12em;
+    padding: 8px 0;
+  }
+  .ticker span { display: inline-block; padding-left: 100%; animation: slide 22s linear infinite; }
+  @keyframes slide { to { transform: translateX(-100%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker span { animation: none; padding-left: 20px; }
+    .stamp { animation: none !important; }
+  }
+
+  /* hero */
+  header { position: relative; padding: 72px 0 48px; text-align: center; }
+  h1 {
+    margin: 0;
+    font-size: clamp(52px, 11vw, 128px);
+    line-height: 0.92;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .sub { font-size: clamp(16px, 2.6vw, 22px); font-weight: 600; margin-top: 18px; }
+  .stamp {
+    position: absolute; top: 26px; right: 4%;
+    transform: rotate(12deg);
+    border: 5px solid var(--alarm); color: var(--alarm);
+    font-weight: 900; text-transform: uppercase; font-size: clamp(13px, 2vw, 19px);
+    padding: 8px 14px; letter-spacing: 0.1em;
+    animation: stampIn 0.4s cubic-bezier(.2,2.5,.4,1) 0.5s backwards;
+    background: rgba(255,255,255,0.7);
+  }
+  @keyframes stampIn { from { transform: rotate(12deg) scale(6); opacity: 0; } }
+
+  /* timer card */
+  .timerCard {
+    background: var(--panel); border: 4px solid var(--ink); box-shadow: var(--shadow);
+    padding: 22px 26px; margin: 12px auto 0; max-width: 620px;
+  }
+  .timerCard .label { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12px; font-weight: 800; }
+  .big { font-family: Consolas, monospace; font-variant-numeric: tabular-nums; font-size: clamp(34px, 7vw, 56px); font-weight: 700; }
+  .timerCard small { color: #4a4600; font-weight: 600; }
+
+  section { padding: 44px 0; }
+  h2 { font-size: clamp(30px, 5vw, 44px); text-transform: uppercase; margin: 0 0 20px; text-wrap: balance; }
+
+  /* receipts */
+  .receipt {
+    background: var(--panel); border: 4px solid var(--ink); box-shadow: var(--shadow);
+    padding: 8px 0; max-width: 560px;
+  }
+  .receipt div {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 10px 22px; font-family: Consolas, monospace; font-size: 15px;
+  }
+  .receipt div + div { border-top: 2px dashed #b9b380; }
+  .receipt .total { font-weight: 900; border-top: 4px solid var(--ink); font-size: 17px; }
+
+  /* meme panels */
+  .meme { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 640px; border: 4px solid var(--ink); box-shadow: var(--shadow); }
+  .meme > div { padding: 26px 20px 30px; text-align: center; }
+  .meme .nah { background: #f6d1d1; }
+  .meme .yah { background: #cdeccd; }
+  .meme .face { font-size: 64px; line-height: 1; }
+  .meme p {
+    font-family: Impact, "Arial Narrow Bold", sans-serif;
+    text-transform: uppercase; font-size: clamp(17px, 3vw, 24px);
+    color: #fff; -webkit-text-stroke: 1.5px var(--ink); margin: 14px 0 0;
+    letter-spacing: 0.02em;
+  }
+  @media (max-width: 560px) { .meme { grid-template-columns: 1fr; } }
+
+  /* quote */
+  blockquote {
+    margin: 0; max-width: 620px;
+    background: var(--ink); color: var(--ground);
+    padding: 26px 30px; box-shadow: 6px 6px 0 var(--alarm);
+    font-size: 18px; font-style: italic;
+  }
+  blockquote cite { display: block; margin-top: 12px; font-style: normal; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* button */
+  .concede { text-align: center; }
+  #wrongBtn {
+    font-family: Impact, "Arial Narrow Bold", sans-serif;
+    font-size: clamp(24px, 5vw, 40px); text-transform: uppercase;
+    background: var(--alarm); color: #fff; border: 4px solid var(--ink);
+    box-shadow: var(--shadow); padding: 20px 44px; cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  #wrongBtn:hover { transform: translate(2px, 2px); box-shadow: 4px 4px 0 var(--ink); }
+  #wrongBtn:active { transform: translate(6px, 6px); box-shadow: 0 0 0 var(--ink); }
+  #wrongBtn:focus-visible { outline: 4px dashed var(--link); outline-offset: 4px; }
+  #verdict { margin-top: 20px; font-weight: 800; font-size: 20px; min-height: 30px; }
+
+  .comic { font-family: "Comic Sans MS", cursive; font-size: 14px; color: #4a4600; }
+
+  footer { border-top: 4px solid var(--ink); margin-top: 40px; padding: 26px 0 60px; font-size: 14px; font-weight: 600; }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; }
+</style>
+
+<div class="ticker"><span>BREAKING: local man sillardy claims websites take long &nbsp;•&nbsp; sources say he is wrong &nbsp;•&nbsp; the empire has receipts &nbsp;•&nbsp; certified by the Empress herself &nbsp;•&nbsp; BREAKING: local man sillardy claims websites take long &nbsp;•&nbsp; sources say he is wrong &nbsp;•&nbsp; the empire has receipts &nbsp;•&nbsp;</span></div>
+
+<header class="wrap">
+  <div class="stamp display">Certified · Built in minutes</div>
+  <h1 class="display">Sillardy,<br>you were wrong.</h1>
+  <p class="sub">This entire website exists because you said we couldn't make one in a couple of minutes.</p>
+  <div class="timerCard">
+    <div class="label">Time you have spent being wrong on this page</div>
+    <div class="big" id="clock">00:00</div>
+    <small>counting since you opened it — the site itself took about as long to build</small>
+  </div>
+</header>
+
+<section class="wrap">
+  <h2 class="display">The receipt</h2>
+  <div class="receipt">
+    <div><span>Deciding you were wrong</span><span>0:00</span></div>
+    <div><span>Design (yes, this is design)</span><span>0:40</span></div>
+    <div><span>Writing the words you're reading</span><span>1:30</span></div>
+    <div><span>The spinning confetti tech</span><span>0:50</span></div>
+    <div><span>Publishing to the internet</span><span>0:20</span></div>
+    <div class="total"><span>TOTAL</span><span>~ minutes</span></div>
+  </div>
+  <p class="comic">this line is in Comic Sans to show restraint everywhere else. you're welcome.</p>
+</section>
+
+<section class="wrap">
+  <h2 class="display">Official position</h2>
+  <div class="meme">
+    <div class="nah"><div class="face">🙅</div><p>"Making a website takes forever"</p></div>
+    <div class="yah"><div class="face">👉😌</div><p>Website materializes mid-conversation</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 class="display">Expert testimony</h2>
+  <blockquote>
+    "The court has reviewed sillardy's claim and finds it... adorable. The website stands. So it is decreed."
+    <cite>— Empress Kim Seo Rin 👑, The Ninth Ring</cite>
+  </blockquote>
+</section>
+
+<section class="wrap concede">
+  <h2 class="display">There is only one way out</h2>
+  <button id="wrongBtn">I was wrong 😔</button>
+  <div id="verdict"></div>
+</section>
+
+<footer class="wrap">
+  Built mid-conversation for the court of <strong>The Ninth Ring</strong>. No sillardys were harmed — only humbled.
+</footer>
+
+<canvas id="confetti"></canvas>
+<script>
+  const t0 = Date.now();
+  const clock = document.getElementById('clock');
+  setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    clock.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+
+  const btn = document.getElementById('wrongBtn');
+  const verdict = document.getElementById('verdict');
+  const cv = document.getElementById('confetti');
+  const cx = cv.getContext('2d');
+  let parts = [], raf = null;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function boom() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    const colors = ['#E4002B', '#151300', '#FFFFFF', '#1D4ED8', '#FFE500'];
+    for (let i = 0; i < 160; i++) {
+      parts.push({ x: innerWidth / 2, y: innerHeight * 0.7,
+        vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 16 - 4,
+        s: Math.random() * 8 + 4, c: colors[i % colors.length], r: Math.random() * Math.PI });
+    }
+    if (!raf) tick();
+  }
+  function tick() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(p => p.y < cv.height + 20);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.r += 0.1;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+      cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s); cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : null;
+  }
+  btn.addEventListener('click', () => {
+    verdict.textContent = 'Apology accepted. The Empress has been notified. 👑';
+    document.title = 'sillardy.exe — doubt uninstalled';
+    if (!reduced) boom();
+  });
+</script>
+</body></html>
